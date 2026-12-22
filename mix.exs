@@ -97,8 +97,23 @@ defmodule NervesSystemRpi4.MixProject do
         "GitHub" => @source_url,
         "REUSE Compliance" =>
           "https://api.reuse.software/info/github.com/nerves-project/nerves_system_rpi4"
-      }
+      },
+      extra: build_info()
     ]
+  end
+
+  # The release workflow copies build-info.json from the system build. It
+  # records the OTP and Linux versions the system was built with.
+  defp build_info do
+    case File.read(Path.join(__DIR__, "build-info.json")) do
+      {:ok, json} ->
+        json
+        |> :json.decode()
+        |> Map.take(["nerves_system_br", "buildroot", "otp", "erts", "linux"])
+
+      {:error, _} ->
+        %{}
+    end
   end
 
   defp source_finger_print_files do
