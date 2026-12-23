@@ -98,20 +98,21 @@ defmodule NervesSystemRpi4.MixProject do
         "REUSE Compliance" =>
           "https://api.reuse.software/info/github.com/nerves-project/nerves_system_rpi4"
       },
-      extra: build_info()
+      extra: sbom_properties()
     ]
   end
 
-  # The release workflow copies build-info.json from the system build. It
-  # records the OTP and Linux versions the system was built with.
-  defp build_info do
-    case File.read(Path.join(__DIR__, "build-info.json")) do
+  # Publish the nerves: properties from sbom.cdx.json as Hex metadata. See
+  # mix nerves.artifact.sbom.
+  defp sbom_properties do
+    case File.read(Path.join(__DIR__, "sbom.cdx.json")) do
       {:ok, json} ->
-        json
-        |> :json.decode()
-        |> Map.take(["nerves_system_br", "buildroot", "otp", "erts", "linux"])
+        for %{"name" => "nerves:" <> name, "value" => value} <-
+              get_in(:json.decode(json), ["metadata", "properties"]),
+            into: %{},
+            do: {name, value}
 
-      {:error, _} ->
+      {:error, :enoent} ->
         %{}
     end
   end
