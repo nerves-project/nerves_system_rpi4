@@ -97,8 +97,24 @@ defmodule NervesSystemRpi4.MixProject do
         "GitHub" => @source_url,
         "REUSE Compliance" =>
           "https://api.reuse.software/info/github.com/nerves-project/nerves_system_rpi4"
-      }
+      },
+      extra: sbom_properties()
     ]
+  end
+
+  # Publish the nerves: properties from sbom.cdx.json as Hex metadata. See
+  # mix nerves.artifact.sbom.
+  defp sbom_properties do
+    case File.read(Path.join(__DIR__, "sbom.cdx.json")) do
+      {:ok, json} ->
+        for %{"name" => "nerves:" <> name, "value" => value} <-
+              get_in(:json.decode(json), ["metadata", "properties"]),
+            into: %{},
+            do: {name, value}
+
+      {:error, :enoent} ->
+        %{}
+    end
   end
 
   defp source_finger_print_files do
